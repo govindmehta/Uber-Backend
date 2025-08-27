@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uber Backend - Live Tracking</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            background: #000;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: #ddd;
+            border: none;
+            cursor: pointer;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+        }
+        .tab.active {
+            background: #000;
+            color: white;
+        }
+        .tab-content {
+            background: white;
+            padding: 20px;
+            border-radius: 0 8px 8px 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .hidden {
+            display: none;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #000;
+            color: white;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #333;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .location-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .riders-list, .rides-list {
+            margin-top: 20px;
+        }
+        .rider-card, .ride-card {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border: 1px solid #e9ecef;
+        }
+        .distance {
+            font-weight: bold;
+            color: #007bff;
+        }
+        .available {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .unavailable {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .tracking-controls {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 Uber Backend - Live Tracking System</h1>
+            <p>Real-time location tracking and ride management</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('user')">👤 User</button>
+            <button class="tab" onclick="showTab('rider')">🚗 Rider</button>
+            <button class="tab" onclick="showTab('admin')">⚙️ Admin</button>
+        </div>
+
+        <!-- User Tab -->
+        <div id="user-tab" class="tab-content">
+            <h2>👤 User Dashboard</h2>
+            
+            <!-- User Registration/Selection -->
+            <div class="form-group">
+                <label for="userSelect">Select User:</label>
+                <select id="userSelect">
+                    <option value="">-- Select User --</option>
+                </select>
+            </div>
+            
+            <div class="grid">
+                <div class="form-group">
+                    <label for="userName">Name:</label>
+                    <input type="text" id="userName" placeholder="Enter your name">
+                </div>
+                <div class="form-group">
+                    <label for="userEmail">Email:</label>
+                    <input type="email" id="userEmail" placeholder="Enter your email">
+                </div>
+            </div>
+            
+            <button onclick="createOrSelectUser()">Create/Select User</button>
+            <div id="userStatus" class="status hidden"></div>
+            
+            <!-- Location Tracking -->
+            <div class="tracking-controls">
+                <h3>📍 Location Tracking (30s intervals)</h3>
+                <button id="startUserTracking" onclick="startUserLocationTracking()">Start Tracking</button>
+                <button id="stopUserTracking" onclick="stopUserLocationTracking()" disabled>Stop Tracking</button>
+                <div id="userLocationInfo" class="location-info hidden"></div>
+            </div>
+            
+            <!-- Destination Setting -->
+            <div class="tracking-controls">
+                <h3>🎯 Set Destination</h3>
+                <div class="grid">
+                    <div class="form-group">
+                        <label for="destLat">Latitude:</label>
+                        <input type="number" id="destLat" step="0.000001" placeholder="e.g., 12.9716">
+                    </div>
+                    <div class="form-group">
+                        <label for="destLng">Longitude:</label>
+                        <input type="number" id="destLng" step="0.000001" placeholder="e.g., 77.5946">
+                    </div>
+                </div>
+                <button onclick="setDestination()">Set Destination</button>
+                <div id="destinationInfo" class="location-info hidden"></div>
+            </div>
+            
+            <!-- Available Riders -->
+            <div class="riders-list">
+                <h3>🚗 Available Riders</h3>
+                <button onclick="loadAvailableRiders()">Find Nearby Riders</button>
+                <div id="availableRiders"></div>
+            </div>
+            
+            <!-- Current Ride -->
+            <div class="rides-list">
+                <h3>🎯 Current Ride</h3>
+                <div id="currentRide"></div>
+            </div>
+        </div>
+
+        <!-- Rider Tab -->
+        <div id="rider-tab" class="tab-content hidden">
+            <h2>🚗 Rider Dashboard</h2>
+            
+            <!-- Rider Registration/Selection -->
+            <div class="form-group">
+                <label for="riderSelect">Select Rider:</label>
+                <select id="riderSelect">
+                    <option value="">-- Select Rider --</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="riderName">Name:</label>
+                <input type="text" id="riderName" placeholder="Enter rider name">
+            </div>
+            
+            <button onclick="createOrSelectRider()">Create/Select Rider</button>
+            <div id="riderStatus" class="status hidden"></div>
+            
+            <!-- Location Tracking -->
+            <div class="tracking-controls">
+                <h3>📍 Location Tracking (30s intervals)</h3>
+                <button id="startRiderTracking" onclick="startRiderLocationTracking()">Start Tracking</button>
+                <button id="stopRiderTracking" onclick="stopRiderLocationTracking()" disabled>Stop Tracking</button>
+                <div id="riderLocationInfo" class="location-info hidden"></div>
+            </div>
+            
+            <!-- Availability -->
+            <div class="tracking-controls">
+                <label style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="riderAvailable" onchange="toggleRiderAvailability()" style="width: auto;"> 
+                    <strong>Available for rides</strong>
+                </label>
+            </div>
+        </div>
+
+        <!-- Admin Tab -->
+        <div id="admin-tab" class="tab-content hidden">
+            <h2>⚙️ Admin Dashboard</h2>
+            
+            <div class="riders-list">
+                <h3>🚗 All Riders</h3>
+                <button onclick="loadAllRiders()">Load All Riders</button>
+                <div id="allRiders"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

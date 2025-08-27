@@ -1,0 +1,57 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String  @id @default(cuid())
+  name          String
+  email         String  @unique
+
+  // location fields
+  latitude      Float
+  longitude     Float
+
+  // one-to-one: user -> current ride
+  currentRide   Ride?   @relation("CurrentRide", fields: [currentRideId], references: [id])
+  currentRideId String? @unique   // ✅ must be unique for 1:1
+
+  // one-to-many: user -> all rides
+  rides         Ride[]  @relation("UserRides")
+}
+
+model Rider {
+  id        String  @id @default(cuid())
+  name      String
+
+  // location fields
+  latitude  Float
+  longitude Float
+  available Boolean @default(true) // ✅ new field
+
+  rides     Ride[] @relation("RiderRides")
+}
+
+model Ride {
+  id       String  @id @default(cuid())
+  status   String
+
+  // many rides can belong to a user
+  user     User?   @relation("UserRides", fields: [userId], references: [id])
+  userId   String?
+
+  // many rides can belong to a rider
+  rider    Rider?  @relation("RiderRides", fields: [riderId], references: [id])
+  riderId  String?
+
+  // one-to-one reverse relation (optional)
+  currentUser User? @relation("CurrentRide")
+}
